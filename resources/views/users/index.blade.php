@@ -1,0 +1,25 @@
+<x-app-layout title="Users">
+    <x-slot name="header">
+        <div class="flex justify-between items-center">
+            <h2 class="font-semibold text-xl text-foreground leading-tight">
+                {{ __('Users') }}
+            </h2>
+         @if (auth()->user()->isAdmin())
+            <x-primary-button wire:click="$dispatch('create-user')">
+                <x-heroicon-o-plus class="w-4 h-4 mr-2" />
+                {{ __('Create User') }}
+            </x-primary-button>
+        @endif
+
+        </div>
+    </x-slot>
+
+    <div class="py-4">
+        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+            <livewire:users.user-table />
+        </div>
+    </div>
+
+    <livewire:users.user-form />
+    <livewire:users.user-detail />
+</x-app-layout>
