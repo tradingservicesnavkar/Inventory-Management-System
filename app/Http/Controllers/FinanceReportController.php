@@ -34,6 +34,15 @@ class FinanceReportController extends Controller
         $totalIncome = $cashFlows->where('category.type', FinanceCategoryType::Income)->sum('amount');
         $totalExpense = $cashFlows->where('category.type', FinanceCategoryType::Expense)->sum('amount');
 
+        $totalBuyingPrice = $cashFlows->sum(function ($transaction) {
+            if ($transaction->reference instanceof \App\Models\Sale) {
+                return $transaction->reference->items->sum(function ($item) {
+                    return $item->cost_price * $item->quantity;
+                });
+            }
+
+            return 0;
+        });
         // Estimate Opening Balance
         // Logic: specific business requirement usually needs a running balance.
         // For now, we will assume 0 or calculate based on previous transactions if possible.
@@ -116,6 +125,7 @@ class FinanceReportController extends Controller
             'cashFlows',
             'totalIncome',
             'totalExpense',
+            'totalBuyingPrice',
             'openingBalanceAmount',
             'openingBalanceDate',
             'estimatedFinalBalance',

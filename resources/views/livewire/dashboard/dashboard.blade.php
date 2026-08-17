@@ -64,8 +64,12 @@
                     @money($stats['total_sales'] ?? 0)
                 </div>
                 <p class="text-xs text-muted-foreground mt-1">
-                    {{ $stats['sales_count'] ?? 0 }} transactions
+                    {{ $stats['sales_count'] ?? 0 }} transaction{{ ($stats['sales_count'] ?? 0) === 1 ? '' : 's' }}
+                    @if(($stats['sales_count'] ?? 0) > 0)
+                        &middot; avg @money(($stats['total_sales'] ?? 0) / $stats['sales_count'])
+                    @endif
                 </p>
+                <div id="salesSparkline" class="w-full h-8 -mx-1 mt-2"></div>
             </div>
         </div>
 
@@ -80,7 +84,10 @@
                     @money($stats['gross_profit'] ?? 0)
                 </div>
                 <p class="text-xs text-muted-foreground mt-1">
-                    Estimated based on COGS
+                    @if(($stats['total_sales'] ?? 0) > 0)
+                        {{ number_format((($stats['gross_profit'] ?? 0) / $stats['total_sales']) * 100, 1) }}% margin &middot;
+                    @endif
+                    estimated based on COGS
                 </p>
             </div>
         </div>
@@ -103,22 +110,46 @@
                         <x-heroicon-s-arrow-down class="w-3 h-3" /> @money($stats['expense'] ?? 0)
                     </span>
                 </div>
+                <!-- Income vs Expense ratio bar -->
+                @php
+                    $incomeVal = $stats['income'] ?? 0;
+                    $expenseVal = $stats['expense'] ?? 0;
+                    $ratioTotal = $incomeVal + $expenseVal;
+                    $incomePct = $ratioTotal > 0 ? ($incomeVal / $ratioTotal) * 100 : 50;
+                @endphp
+                <div class="w-full h-1.5 rounded-full bg-red-200 overflow-hidden mt-2">
+                    <div class="h-full bg-emerald-500 rounded-full" style="width: {{ $incomePct }}%"></div>
+                </div>
             </div>
         </div>
 
          <!-- Low Stock Alert -->
-         <div class="rounded-xl border bg-card text-card-foreground shadow-sm">
+         <div class="rounded-xl border bg-card text-card-foreground shadow-sm group relative">
             <div class="p-4 flex flex-row items-center justify-between space-y-0 pb-2">
                 <h3 class="tracking-tight text-sm font-medium">Low Stock Alert</h3>
-                <x-heroicon-o-exclamation-triangle class="h-4 w-4 text-orange-500" />
+                <x-heroicon-o-exclamation-triangle class="h-4 w-4 {{ count($lowStockProducts) > 0 ? 'text-orange-500' : 'text-muted-foreground' }}" />
             </div>
             <div class="p-4 pt-0">
                 <div class="text-xl sm:text-2xl font-bold">
                     {{ count($lowStockProducts) }}
                 </div>
                 <p class="text-xs text-muted-foreground mt-1">
-                    Items below min stock
+                    @if(count($lowStockProducts) > 0)
+                        item{{ count($lowStockProducts) === 1 ? '' : 's' }} need reordering
+                    @else
+                        all items well stocked
+                    @endif
                 </p>
+                @if(count($lowStockProducts) > 0)
+                    <ul class="mt-2 space-y-1 max-h-16 overflow-hidden">
+                        @foreach(array_slice($lowStockProducts, 0, 3) as $item)
+                            <li class="text-[11px] text-muted-foreground truncate flex justify-between gap-2">
+                                <span class="truncate">{{ $item['name'] ?? $item['product_name'] ?? 'Unnamed item' }}</span>
+                                <span class="shrink-0 font-medium text-orange-600">{{ $item['stock'] ?? $item['current_stock'] ?? '?' }} left</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
             </div>
         </div>
     </div>
@@ -127,9 +158,12 @@
     <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <!-- Sales Trend -->
         <div class="col-span-1 lg:col-span-2 rounded-xl border bg-card text-card-foreground shadow-sm break-inside-avoid">
-            <div class="p-4 flex flex-col space-y-1.5 pb-2">
-                <h3 class="font-semibold leading-none tracking-tight">Sales Trend</h3>
-                <p class="text-xs text-muted-foreground">Daily sales performance.</p>
+            <div class="p-4 flex flex-row items-start justify-between pb-2 gap-2">
+                <div class="flex flex-col space-y-1.5">
+                    <h3 class="font-semibold leading-none tracking-tight">Sales Trend</h3>
+                    <p class="text-xs text-muted-foreground">Daily sales performance.</p>
+                </div>
+                <div id="salesTrendSummary" class="text-right text-xs text-muted-foreground shrink-0"></div>
             </div>
             <div class="p-4 pt-0" wire:ignore>
                 <div id="salesChart" class="w-full h-[250px]"></div>
@@ -176,7 +210,10 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="2" class="p-4 text-center text-muted-foreground">No recent sales.</td>
+                                    <td colspan="2" class="p-8 text-center">
+                                        <x-heroicon-o-inbox class="h-8 w-8 mx-auto text-muted-foreground/50 mb-2" />
+                                        <p class="text-muted-foreground text-sm">No sales recorded for this period.</p>
+                                    </td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -205,19 +242,29 @@
                 <p class="text-xs text-muted-foreground">Best selling items.</p>
             </div>
              <div class="p-4 pt-4 max-h-[300px] overflow-auto">
+                @php
+                    $maxSold = collect($topProducts)->max('total_sold') ?: 1;
+                @endphp
                 <div class="space-y-4">
-                    @forelse($topProducts as $product)
-                        <div class="flex items-center justify-between">
-                            <div class="space-y-1 flex-1">
-                                <p class="text-sm font-medium leading-none truncate pr-2" title="{{ $product['product_name'] }}">{{ $product['product_name'] }}</p>
+                    @forelse($topProducts as $index => $product)
+                        <div class="flex items-center gap-3">
+                            <span class="flex items-center justify-center w-5 h-5 rounded-full bg-muted text-[10px] font-semibold text-muted-foreground shrink-0">{{ $index + 1 }}</span>
+                            <div class="space-y-1 flex-1 min-w-0">
+                                <div class="flex items-center justify-between gap-2">
+                                    <p class="text-sm font-medium leading-none truncate" title="{{ $product['product_name'] }}">{{ $product['product_name'] }}</p>
+                                    <span class="text-xs font-semibold text-muted-foreground shrink-0">{{ $product['total_sold'] }} sold</span>
+                                </div>
                                 <p class="text-[11px] text-muted-foreground">{{ $product['sku'] }}</p>
-                            </div>
-                            <div class="font-semibold text-sm bg-muted px-2 py-1 rounded-md">
-                                {{ $product['total_sold'] }} <span class="text-xs font-normal text-muted-foreground">sold</span>
+                                <div class="w-full h-1 rounded-full bg-muted overflow-hidden">
+                                    <div class="h-full bg-sky-500 rounded-full" style="width: {{ ($product['total_sold'] / $maxSold) * 100 }}%"></div>
+                                </div>
                             </div>
                         </div>
                     @empty
-                         <p class="text-xs text-muted-foreground text-center py-2">No product data.</p>
+                         <div class="text-center py-6">
+                            <x-heroicon-o-cube class="h-6 w-6 mx-auto text-muted-foreground/50 mb-2" />
+                            <p class="text-xs text-muted-foreground">No product sales yet for this period.</p>
+                         </div>
                     @endforelse
                 </div>
             </div>
@@ -230,19 +277,29 @@
                 <p class="text-xs text-muted-foreground">By highest revenue.</p>
             </div>
              <div class="p-4 pt-4 max-h-[300px] overflow-auto">
+                @php
+                    $maxSpent = collect($topCustomers)->max('total_spent') ?: 1;
+                @endphp
                 <div class="space-y-4">
-                    @forelse($topCustomers as $customer)
-                        <div class="flex items-center justify-between">
-                            <div class="space-y-1 flex-1">
-                                <p class="text-sm font-medium leading-none truncate pr-2" title="{{ $customer['customer_name'] }}">{{ $customer['customer_name'] }}</p>
+                    @forelse($topCustomers as $index => $customer)
+                        <div class="flex items-center gap-3">
+                            <span class="flex items-center justify-center w-5 h-5 rounded-full bg-muted text-[10px] font-semibold text-muted-foreground shrink-0">{{ $index + 1 }}</span>
+                            <div class="space-y-1 flex-1 min-w-0">
+                                <div class="flex items-center justify-between gap-2">
+                                    <p class="text-sm font-medium leading-none truncate" title="{{ $customer['customer_name'] }}">{{ $customer['customer_name'] }}</p>
+                                    <span class="text-xs font-semibold text-emerald-600 shrink-0">@money($customer['total_spent'])</span>
+                                </div>
                                 <p class="text-[11px] text-muted-foreground">{{ $customer['phone'] }}</p>
-                            </div>
-                            <div class="font-semibold text-sm text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md whitespace-nowrap">
-                                @money($customer['total_spent'])
+                                <div class="w-full h-1 rounded-full bg-muted overflow-hidden">
+                                    <div class="h-full bg-emerald-500 rounded-full" style="width: {{ ($customer['total_spent'] / $maxSpent) * 100 }}%"></div>
+                                </div>
                             </div>
                         </div>
                     @empty
-                         <p class="text-xs text-muted-foreground text-center py-2">No customer data.</p>
+                         <div class="text-center py-6">
+                            <x-heroicon-o-users class="h-6 w-6 mx-auto text-muted-foreground/50 mb-2" />
+                            <p class="text-xs text-muted-foreground">No customer purchases yet for this period.</p>
+                         </div>
                     @endforelse
                 </div>
             </div>
@@ -267,6 +324,7 @@
     document.addEventListener('livewire:initialized', () => {
         let salesChart = null;
         let cashFlowChart = null;
+        let salesSparkline = null;
         
         const currencySymbol = "{{ \App\Models\Setting::get('currency_symbol', 'Rp') }}";
         const currencyPosition = "{{ \App\Models\Setting::get('currency_position', 'left') }}";
@@ -274,6 +332,45 @@
         const formatMoney = (val) => {
             let num = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0 }).format(val);
             return currencyPosition === 'left' ? currencySymbol + ' ' + num : num + ' ' + currencySymbol;
+        };
+
+        const shortMoney = (val) => {
+            if (val >= 1000000) return (val / 1000000).toFixed(1) + 'M';
+            if (val >= 1000) return (val / 1000).toFixed(0) + 'k';
+            return val;
+        };
+
+        const updateSalesTrendSummary = (data) => {
+            const el = document.querySelector('#salesTrendSummary');
+            if (!el) return;
+
+            // Built with createElement/textContent rather than an HTML string,
+            // since literal tag markup inside a <script> block can confuse
+            // Livewire's root-element detector.
+            while (el.firstChild) el.removeChild(el.firstChild);
+
+            if (!data || data.length === 0) {
+                return;
+            }
+            const total = data.reduce((a, b) => a + Number(b || 0), 0);
+            const avg = total / data.length;
+            const first = Number(data[0] || 0);
+            const last = Number(data[data.length - 1] || 0);
+            const changeClass = last >= first ? 'text-emerald-600' : 'text-red-600';
+            const arrow = last >= first ? '\u2191' : '\u2193';
+
+            const totalLine = document.createElement('div');
+            totalLine.append('Total ');
+            const totalAmount = document.createElement('span');
+            totalAmount.className = 'font-semibold text-foreground';
+            totalAmount.textContent = formatMoney(total);
+            totalLine.append(totalAmount);
+
+            const avgLine = document.createElement('div');
+            avgLine.className = changeClass;
+            avgLine.textContent = `${arrow} Avg ${formatMoney(Math.round(avg))}/day`;
+
+            el.append(totalLine, avgLine);
         };
 
         const initCharts = (data) => {
@@ -322,13 +419,6 @@
                     }
                 },
                 colors: ['#0ea5e9'], // Sky 500
-                tooltip: {
-                    y: {
-                        formatter: function (val) {
-                             return formatMoney(val);
-                        }
-                    }
-                }
             };
 
             // Cash Flow Chart
@@ -365,12 +455,7 @@
                 yaxis: {
                     labels: {
                         style: { cssClass: 'text-[10px] text-muted-foreground' },
-                        formatter: (val) => {
-                             // Shorten detailed numbers for y-axis
-                             if (val >= 1000000) return (val / 1000000).toFixed(1) + 'M';
-                             if (val >= 1000) return (val / 1000).toFixed(0) + 'k';
-                             return val;
-                        }
+                        formatter: (val) => shortMoney(val)
                     }
                 },
                 colors: ['#10b981', '#ef4444'], // Emerald 500, Red 500
@@ -381,6 +466,31 @@
                              return formatMoney(val);
                         }
                     }
+                }
+            };
+
+            // Total Sales sparkline (mini trend inside the stat card)
+            const sparklineOptions = {
+                series: [{
+                    name: 'Sales',
+                    data: data.sales.data
+                }],
+                chart: {
+                    type: 'area',
+                    height: 32,
+                    sparkline: { enabled: true },
+                    fontFamily: 'inherit'
+                },
+                stroke: { curve: 'smooth', width: 1.5 },
+                fill: {
+                    type: 'gradient',
+                    gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.05 }
+                },
+                colors: ['#0ea5e9'],
+                tooltip: {
+                    fixed: { enabled: false },
+                    y: { formatter: (val) => formatMoney(val) },
+                    marker: { show: false }
                 }
             };
 
@@ -398,7 +508,17 @@
                 plotOptions: {
                     pie: {
                         donut: {
-                            size: '65%'
+                            size: '65%',
+                            labels: {
+                                show: true,
+                                total: {
+                                    show: true,
+                                    label: 'Total',
+                                    formatter: (w) => hasExpenseData
+                                        ? formatMoney(w.globals.seriesTotals.reduce((a, b) => a + b, 0))
+                                        : 'No data'
+                                }
+                            }
                         }
                     }
                 },
@@ -421,6 +541,7 @@
 
             if (salesChart) salesChart.destroy();
             if (cashFlowChart) cashFlowChart.destroy();
+            if (salesSparkline) salesSparkline.destroy();
             if (window.expenseChartInst) window.expenseChartInst.destroy();
 
             salesChart = new ApexCharts(document.querySelector("#salesChart"), salesOptions);
@@ -428,9 +549,17 @@
 
             cashFlowChart = new ApexCharts(document.querySelector("#cashFlowChart"), cashFlowOptions);
             cashFlowChart.render();
+
+            const sparkEl = document.querySelector("#salesSparkline");
+            if (sparkEl) {
+                salesSparkline = new ApexCharts(sparkEl, sparklineOptions);
+                salesSparkline.render();
+            }
             
             window.expenseChartInst = new ApexCharts(document.querySelector("#expenseChart"), expenseOptions);
             window.expenseChartInst.render();
+
+            updateSalesTrendSummary(data.sales.data);
         };
 
         // Initial Load

@@ -5,7 +5,7 @@
             <div class="flex items-center gap-6">
                 <!-- Logo -->
                 <a href="{{ route('dashboard') }}" class="flex items-center gap-2">
-                    <img src="{{ asset('images/Bangla_LA.png') }}"
+                    <img src="{{ asset('images/Navkar.png') }}"
                         alt="Bangla LA"
                         class="w-8 h-8 object-contain">
 

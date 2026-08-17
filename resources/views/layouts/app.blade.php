@@ -9,7 +9,7 @@
     <title>{{ config('app.name', 'Laravel') }}{{ !empty($title) ? ' | ' . $title : '' }}</title>
 
     <!-- Favicon -->
-    <link rel="icon" type="image/png" href="{{ asset('images/Bangla_LA.png') }}">
+    <link rel="icon" type="image/png" href="{{ asset('images/Navkar.png') }}">
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">

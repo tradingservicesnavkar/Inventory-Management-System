@@ -49,6 +49,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('restore', 'restore')->name('restore');
     });
 
+Route::get('/sales/bulk-print/{printId}', [SalesController::class, 'bulkPrint'])
+    ->name('sales.bulk-print');
     // =========================================================================
     // Finance
     // =========================================================================

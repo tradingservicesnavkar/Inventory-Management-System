@@ -26,12 +26,12 @@ class Product extends Model
     ];
 
     protected $casts = [
-        'purchase_price' => 'integer',
-        'selling_price' => 'integer',
-        'quantity' => 'integer',
-        'min_stock' => 'integer',
-        'is_active' => 'boolean',
-    ];
+    'purchase_price' => 'decimal:2',
+    'selling_price' => 'decimal:2',
+    'quantity' => 'integer',
+    'min_stock' => 'integer',
+    'is_active' => 'boolean',
+];  
 
     public function category()
     {

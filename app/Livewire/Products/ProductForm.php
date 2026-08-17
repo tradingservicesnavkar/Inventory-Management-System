@@ -22,8 +22,8 @@ class ProductForm extends Component
     public string $name = '';
     public ?int $category_id = null;
     public ?int $unit_id = null;
-    public int $purchase_price = 0;
-    public int $selling_price = 0;
+   public float $purchase_price = 0;
+public float $selling_price = 0;
     public int $quantity = 0;
     public int $min_stock = 0;
     public bool $is_active = true;
@@ -79,27 +79,21 @@ class ProductForm extends Component
         $this->dispatch('open-modal', name: 'product-form-modal');
     }
 
-    public function rules()
-    {
-        return [
-            'name' => ['required', 'string', 'max:150'],
-            'sku' => [
-                'nullable',
-                'string',
-                'max:50',
-                Rule::unique('products', 'sku')->ignore($this->product?->id)
-            ],
-            'category_id' => ['required', 'exists:categories,id'],
-            'unit_id' => ['required', 'exists:units,id'],
-            'purchase_price' => ['required', 'integer', 'min:0'],
-            'selling_price' => ['required', 'integer', 'min:0'],
-            'quantity' => ['required', 'integer', 'min:0'],
-            'min_stock' => ['required', 'integer', 'min:0'],
-            'is_active' => ['boolean'],
-            'description' => ['nullable', 'string'],
-            'notes' => ['nullable', 'string'],
-        ];
-    }
+   protected function rules(): array
+{
+    return [
+        'name' => ['required', 'string', 'max:150'],
+        'category_id' => ['required', 'exists:categories,id'],
+        'unit_id' => ['required', 'exists:units,id'],
+        'purchase_price' => ['required', 'numeric', 'min:0'],
+        'selling_price' => ['required', 'numeric', 'min:0'],
+        'quantity' => ['required', 'integer', 'min:0'],
+        'min_stock' => ['required', 'integer', 'min:0'],
+        'description' => ['nullable', 'string'],
+        'notes' => ['nullable', 'string'],
+        'is_active' => ['boolean'],
+    ];
+}
 
     public function save(ProductService $service): void
     {

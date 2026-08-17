@@ -33,6 +33,7 @@ class PurchaseService
                     'created_by'     => $userId,
                     'total'          => 0,
                 ]);
+                // dd($purchase);
 
                 $this->syncItems($purchase, $data->items);
 

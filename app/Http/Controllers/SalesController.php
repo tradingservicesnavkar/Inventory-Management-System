@@ -9,13 +9,31 @@ use App\Services\SaleService;
 use App\Exceptions\SaleException;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Requests\StoreSaleRequest;
-
+use Illuminate\Support\Facades\Cache;
 class SalesController extends Controller
 {
     public function index()
     {
         return view('sales.index');
     }
+
+    public function bulkPrint(string $printId)
+{
+    $saleIds = Cache::get("sales_bulk_print_{$printId}", []);
+
+    abort_if(empty($saleIds), 404, 'No sales selected for printing.');
+
+    $sales = Sale::with([
+            'customer',
+            'creator',
+            'items.product'
+        ])
+        ->whereIn('id', $saleIds)
+        ->orderBy('sale_date', 'desc')
+        ->get();
+
+   return view('sales.bulk-print-button', compact('sales'));
+}
 
     public function create()
     {

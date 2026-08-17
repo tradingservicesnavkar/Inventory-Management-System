@@ -11,6 +11,8 @@ use App\Services\FinanceTransactionService;
 use PowerComponents\LivewirePowerGrid\Button;
 use PowerComponents\LivewirePowerGrid\Column;
 use App\Exceptions\FinanceTransactionException;
+use App\Models\Sale;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use PowerComponents\LivewirePowerGrid\Facades\Filter;
 use PowerComponents\LivewirePowerGrid\PowerGridFields;
 use PowerComponents\LivewirePowerGrid\Facades\PowerGrid;
@@ -49,13 +51,38 @@ final class FinanceTransactionTable extends PowerGridComponent
     ];
 }
 
-    public function datasource(): Builder
-    {
-        return FinanceTransaction::query()
-            ->with(['category', 'creator']);
-    }
+//     public function datasource(): Builder
+//     {
+//         return FinanceTransaction::query()
+//             ->with(['category', 'creator']);
+//     }
+//     public function datasource(): Builder
+// {
+//     return FinanceTransaction::query()
+//         ->with([
+//             'category',
+//             'creator',
+//             'reference.items.product',
+//         ]);
+// }
 
-    public function fields(): PowerGridFields
+public function datasource(): Builder
+{
+    return FinanceTransaction::query()
+        ->with([
+            'category',
+            'creator',
+            'reference' => function (MorphTo $morphTo) {
+                $morphTo->morphWith([
+                    Sale::class => [
+                        'items.product',
+                    ],
+                ]);
+            },
+        ]);
+}
+
+public function fields(): PowerGridFields
     {
         return PowerGrid::fields()
             ->add('code')

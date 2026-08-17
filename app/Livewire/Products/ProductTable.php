@@ -23,6 +23,21 @@ final class ProductTable extends PowerGridComponent
     public string $sortField = 'created_at';
     public string $sortDirection = 'desc';
 
+    /**
+     * Tailwind badge palette used to give each category a stable, distinct
+     * color so the table reads faster at a glance.
+     */
+    private const CATEGORY_PALETTE = [
+        'bg-sky-100 text-sky-700',
+        'bg-violet-100 text-violet-700',
+        'bg-amber-100 text-amber-700',
+        'bg-emerald-100 text-emerald-700',
+        'bg-rose-100 text-rose-700',
+        'bg-indigo-100 text-indigo-700',
+        'bg-teal-100 text-teal-700',
+        'bg-fuchsia-100 text-fuchsia-700',
+    ];
+
     public function boot(): void
     {
         config(['livewire-powergrid.filter' => 'outside']);
@@ -64,31 +79,103 @@ final class ProductTable extends PowerGridComponent
         return PowerGrid::fields()
             ->add('id')
             ->add('sku')
+            ->add('sku_badge', function (Product $model) {
+                return '<span class="inline-block px-2 py-0.5 rounded-md text-xs font-mono font-medium bg-slate-100 text-slate-600">'
+                    . e($model->sku) . '</span>';
+            })
             ->add('name')
             ->add('name_formatted', function (Product $model) {
-                return $model->is_active ? $model->name : '(DISCONTINUE) ' . $model->name;
+                $name = $model->is_active ? $model->name : '(DISCONTINUE) ' . $model->name;
+                $qty = (int) $model->quantity;
+                $min = (int) $model->min_stock;
+
+                if ($qty <= 0) {
+                    // Out of stock.
+                    return '
+                        <div class="px-3 py-1 rounded-md text-red-700 font-semibold"
+                            style="background: linear-gradient(to left, rgba(239,68,68,0.35), rgba(239,68,68,0.08), transparent);">
+                            ' . e($name) . '
+                        </div>
+                    ';
+                }
+
+                if ($qty === $min) {
+                    // At the minimum stock threshold.
+                    return '
+                        <div class="px-3 py-1 rounded-md text-yellow-700 font-semibold"
+                            style="background: linear-gradient(to left, rgba(234,179,8,0.35), rgba(234,179,8,0.08), transparent);">
+                            ' . e($name) . '
+                        </div>
+                    ';
+                }
+
+                return e($name);
             })
             ->add('description')
             ->add('category_slug', fn(Product $model) => $model->category_slug_sql ?? '-')
             ->add('category_name', fn(Product $model) => $model->category_name_sql ?? '-')
+            ->add('category_badge', function (Product $model) {
+                $name = $model->category_name_sql ?? null;
+
+                if (! $name) {
+                    return '<span class="text-gray-400">&mdash;</span>';
+                }
+
+                $classes = self::CATEGORY_PALETTE[crc32($name) % count(self::CATEGORY_PALETTE)];
+
+                return '<span class="inline-block px-2 py-0.5 rounded-full text-xs font-medium ' . $classes . '">'
+                    . e($name) . '</span>';
+            })
             ->add('unit_symbol', fn(Product $model) => $model->unit_symbol_sql ?? '-')
+            ->add('unit_badge', function (Product $model) {
+                $symbol = $model->unit_symbol_sql ?? null;
+
+                if (! $symbol) {
+                    return '<span class="text-gray-400">&mdash;</span>';
+                }
+
+                return '<span class="inline-block px-2 py-0.5 rounded-md text-xs font-medium bg-cyan-50 text-cyan-700 border border-cyan-200">'
+                    . e($symbol) . '</span>';
+            })
             ->add('purchase_price_formatted', fn(Product $model) => format_money($model->purchase_price))
             ->add('selling_price_formatted', fn(Product $model) => format_money($model->selling_price))
-            ->add('margin_formatted', function(Product $model) {
+            ->add('margin_formatted', function (Product $model) {
                 // Calculate margin
                 $margin = $model->selling_price - $model->purchase_price;
                 $percentage = $model->purchase_price > 0 ? ($margin / $model->purchase_price) * 100 : 0;
 
-                // Format with percentage
-                return format_money($margin) .
-                    ' <span class="text-xs text-gray-500">(' . round($percentage, 1) . '%)</span>';
+                $isPositive = $margin >= 0;
+                $textClass = $isPositive ? 'text-emerald-600' : 'text-red-600';
+                $badgeClass = $isPositive ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700';
+                $arrow = $isPositive ? '&uarr;' : '&darr;';
+
+                return '<span class="font-semibold ' . $textClass . '">' . format_money($margin) . '</span> '
+                    . '<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-medium ' . $badgeClass . '">'
+                    . $arrow . ' ' . round(abs($percentage), 1) . '%</span>';
             })
             ->add('quantity')
+            ->add('quantity_badge', function (Product $model) {
+                $qty = (int) $model->quantity;
+                $min = (int) $model->min_stock;
+
+                if ($qty <= 0) {
+                    // No stock left at all.
+                    $classes = 'bg-red-100 text-red-700';
+                } elseif ($qty === $min) {
+                    // Right at the minimum stock threshold.
+                    $classes = 'bg-yellow-100 text-yellow-700';
+                } else {
+                    $classes = 'bg-emerald-100 text-emerald-700';
+                }
+
+                return '<span class="inline-flex items-center justify-center min-w-[2.5rem] px-2 py-0.5 rounded-full text-xs font-semibold '
+                    . $classes . '">' . $qty . '</span>';
+            })
             ->add('min_stock')
-            ->add('is_active_label', function(Product $model) {
+            ->add('is_active_label', function (Product $model) {
                 return $model->is_active
-                    ? '<div class="flex items-center justify-center text-green-500"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg></div>'
-                    : '<div class="flex items-center justify-center text-red-500"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="m9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg></div>';
+                    ? '<div class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-50 text-emerald-600 text-xs font-medium"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>Active</div>'
+                    : '<div class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-red-50 text-red-600 text-xs font-medium"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="m9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>Inactive</div>';
             })
             ->add('is_active_export', fn(Product $model) => $model->is_active ? 'true' : 'false')
             ->add('created_at')
@@ -104,8 +191,13 @@ final class ProductTable extends PowerGridComponent
                 ->hidden()
                 ->visibleInExport(false),
 
+            Column::make('SKU', 'sku_badge', 'sku')
+                ->searchable()
+                ->visibleInExport(false),
+
             Column::make('SKU', 'sku')
-                ->searchable(),
+                ->hidden()
+                ->visibleInExport(true),
 
             Column::make('Name', 'name_formatted', 'name')
                 ->sortable()
@@ -116,11 +208,16 @@ final class ProductTable extends PowerGridComponent
                 ->hidden()
                 ->visibleInExport(true),
 
-            Column::make('Qty', 'quantity')
+            Column::make('Qty', 'quantity_badge', 'quantity')
                 ->sortable()
-                ->bodyAttribute('text-center'),
+                ->bodyAttribute('text-center')
+                ->visibleInExport(false),
 
-            Column::make('Category', 'category_name', 'categories.name')
+            Column::make('Qty', 'quantity')
+                ->hidden()
+                ->visibleInExport(true),
+
+            Column::make('Category', 'category_badge', 'categories.name')
                 ->sortable()
                 ->searchable()
                 ->visibleInExport(false),
@@ -129,9 +226,14 @@ final class ProductTable extends PowerGridComponent
                 ->hidden()
                 ->visibleInExport(true),
 
-            Column::make('Unit', 'unit_symbol', 'units.symbol')
+            Column::make('Unit', 'unit_badge', 'units.symbol')
                 ->sortable()
-                ->searchable(),
+                ->searchable()
+                ->visibleInExport(false),
+
+            Column::make('Unit', 'unit_symbol', 'units.symbol')
+                ->hidden()
+                ->visibleInExport(true),
 
             // Column::make('Buying Price', 'purchase_price_formatted', 'purchase_price')
             //     ->sortable()
@@ -142,7 +244,7 @@ final class ProductTable extends PowerGridComponent
                 ->bodyAttribute('text-right'),
 
             Column::make('Margin', 'margin_formatted')
-                ->bodyAttribute('text-right text-indigo-600')
+                ->bodyAttribute('text-right')
                 ->visibleInExport(false),
 
             Column::make('Min Qty', 'min_stock')
