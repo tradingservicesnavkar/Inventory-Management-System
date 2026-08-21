@@ -9,6 +9,7 @@ use App\Services\SaleService;
 use App\Exceptions\SaleException;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Cache;
+use App\Models\Customer;
 use Illuminate\Database\Eloquent\Builder;
 use PowerComponents\LivewirePowerGrid\Button;
 use PowerComponents\LivewirePowerGrid\Column;
@@ -77,7 +78,12 @@ final class SalesTable extends PowerGridComponent
         return PowerGrid::fields()
             ->add('id')
             ->add('invoice_number', fn(Sale $model) => $model->invoice_number ?: '-')
-            ->add('customer_name', fn(Sale $model) => $model->customer ? $model->customer->name : 'Guest')
+            // ->add('customer_name', fn(Sale $model) => $model->customer ? $model->customer->name : 'Guest')
+            ->add('customer_name', function (Sale $model) {
+            return $model->customer
+                ? $model->customer->name
+                : 'Customer (' . Customer::count() . ')';
+        })
             ->add('sale_date_formatted', fn(Sale $model) => Carbon::parse($model->sale_date)->format('d/m/Y'))
             ->add('total_formatted', fn(Sale $model) => format_money($model->total))
             ->add('status_badge', function(Sale $model) {

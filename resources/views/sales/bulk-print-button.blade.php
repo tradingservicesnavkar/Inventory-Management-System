@@ -3,18 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bulk Sales Print</title>
+    <title>Bulk Sales Report</title>
     <link rel="icon" type="image/png" href="{{ asset('images/Bangla_LA.png') }}">
 
     <style>
         @media print {
             @page {
-                size: A5 portrait;
-                margin: 0;
+                size: A4 landscape;
+                margin: 12mm 10mm;
             }
 
             body {
-                margin: 5mm 8mm;
                 -webkit-print-color-adjust: exact;
                 print-color-adjust: exact;
             }
@@ -23,407 +22,482 @@
                 display: none !important;
             }
 
-            .sale-page {
-                page-break-after: always;
+            table {
+                page-break-inside: auto;
             }
 
-            .sale-page:last-child {
+            tr {
+                page-break-inside: avoid;
                 page-break-after: auto;
             }
+
+            thead {
+                display: table-header-group;
+            }
+
+            tfoot {
+                display: table-footer-group;
+            }
+
+            .page-footer {
+                position: fixed;
+                bottom: -8mm;
+                left: 0;
+                right: 0;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
         }
 
         body {
-            font-family: Arial, sans-serif;
+            font-family: 'Segoe UI', Arial, sans-serif;
             font-size: 9pt;
-            line-height: normal;
-            color: #000;
-            max-width: 148mm;
-            margin: 0 auto;
+            color: #1a1a1a;
             background: #fff;
-            padding: 10px;
-        }
-
-        .sale-page {
-            margin-bottom: 18px;
-        }
-
-        .container {
-            width: 100%;
-            border: 0px solid #000;
+            margin: 0 auto;
+            padding: 20px;
+            max-width: 1150px;
+            line-height: 1.4;
         }
 
         .print-bar {
-            max-width: 148mm;
-            margin: 0 auto 10px auto;
             text-align: right;
+            margin-bottom: 14px;
         }
 
         .print-btn {
-            background: #1f2937;
+            background: #111827;
             color: #fff;
             border: none;
-            border-radius: 4px;
-            padding: 8px 16px;
+            border-radius: 6px;
+            padding: 9px 18px;
             font-size: 10pt;
-            font-family: Arial, sans-serif;
+            font-family: inherit;
             cursor: pointer;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.15);
         }
 
         .print-btn:hover {
-            background: #374151;
+            background: #1f2937;
         }
 
-        .header {
-            display: flex;
-            width: 100%;
-            margin-bottom: 2px;
-            border-bottom: 2px solid #000;
-            padding-bottom: 5px;
-        }
-
-        .header-left {
-            width: 60%;
+        /* ---------- Letterhead ---------- */
+        .report-header {
             display: flex;
             align-items: center;
+            padding-bottom: 14px;
+            margin-bottom: 4px;
+            border-bottom: 2.5px solid #111827;
         }
 
         .logo-box {
-            width: 50px;
-            height: 50px;
+            width: 58px;
+            height: 58px;
             display: flex;
             align-items: center;
             justify-content: center;
-            margin-right: 8px;
+            margin-right: 14px;
             flex-shrink: 0;
         }
 
         .logo-box img {
-            max-width: 50px;
-            max-height: 50px;
+            max-width: 58px;
+            max-height: 58px;
             object-fit: contain;
-        }
-
-        .logo-box.placeholder {
-            border: 3px double #000;
-            font-size: 20pt;
-            font-weight: bold;
-            font-family: 'Times New Roman', serif;
-        }
-
-        .company-info {
-            text-align: left;
         }
 
         .company-name {
             font-family: 'Times New Roman', serif;
-            font-size: 14pt;
-            font-weight: bold;
+            font-size: 17pt;
+            font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 1px;
-            margin-bottom: 2px;
-        }
-
-        .company-desc {
-            font-size: 7.5pt;
-            margin-bottom: 2px;
+            letter-spacing: 1.2px;
+            color: #111827;
         }
 
         .company-address {
-            font-size: 7.5pt;
-        }
-
-        .header-right {
-            width: 40%;
-            text-align: right;
-            padding-left: 10px;
             font-size: 8pt;
-        }
-
-        .header-row {
-            display: flex;
-            margin-bottom: 4px;
-            align-items: flex-end;
-        }
-
-        .header-right .header-row {
-            justify-content: flex-end !important;
-        }
-
-        .header-label {
-            white-space: nowrap;
-            margin-right: 5px;
-        }
-
-        .header-value {
-            border-bottom: 1px dotted #000;
-            flex-grow: 1;
-            padding-left: 5px;
-        }
-
-        .header-right .header-value {
-            flex-grow: 0;
-            min-width: 90px;
-        }
-
-        .invoice-row {
+            color: #4b5563;
             margin-top: 2px;
-            margin-bottom: 5px;
-            font-weight: bold;
-            font-size: 8pt;
-            display: flex;
-            align-items: center;
         }
 
-        .invoice-label {
-            margin-right: 5px;
+        .report-meta {
+            margin-left: auto;
+            text-align: right;
+            font-size: 8pt;
+            color: #374151;
+        }
+
+        .report-meta div {
+            margin-bottom: 2px;
+        }
+
+        .report-meta b {
+            color: #111827;
+        }
+
+        .header-divider {
+            height: 4px;
+            background: linear-gradient(to right, #111827 0%, #6b7280 60%, transparent 100%);
+            margin-bottom: 16px;
+        }
+
+        .report-title-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            margin-bottom: 14px;
+        }
+
+        .report-title {
+            font-size: 14pt;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #111827;
+        }
+
+        .report-subtitle {
+            font-size: 8pt;
+            color: #6b7280;
             font-style: italic;
         }
 
-        .invoice-value {
-            border-bottom: 1px dotted #000;
-            min-width: 100px;
-            display: inline-block;
+        /* ---------- Summary strip ---------- */
+        .summary-strip {
+            display: flex;
+            gap: 14px;
+            margin-bottom: 18px;
         }
 
+        .summary-item {
+            flex: 1;
+            border: 1px solid #e5e7eb;
+            border-left: 3px solid #111827;
+            border-radius: 4px;
+            padding: 8px 14px;
+            background: #f9fafb;
+        }
+
+        .summary-item .label {
+            font-size: 7.5pt;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #6b7280;
+            margin-bottom: 3px;
+        }
+
+        .summary-item .value {
+            font-size: 12pt;
+            font-weight: 700;
+            color: #111827;
+        }
+
+        /* ---------- Table ---------- */
         table {
             width: 100%;
             border-collapse: collapse;
-            border: 1px solid #000;
-            margin-bottom: 5px;
+            margin-bottom: 16px;
         }
 
-        th {
-            border: 1px solid #000;
-            padding: 4px;
+        thead th {
+            background: #111827;
+            color: #fff;
+            border: 1px solid #111827;
+            padding: 7px 8px;
+            font-size: 8pt;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
             text-align: center;
-            font-weight: bold;
-            background: #f0f0f0;
-            font-size: 7.5pt;
             white-space: nowrap;
         }
 
-        td {
-            border-left: 1px solid #000;
-            border-right: 1px solid #000;
-            border-bottom: 1px solid #000;
-            padding: 3px 4px;
-            font-size: 7.5pt;
+        .sale-group-row td {
+            background: #eef1f5;
+            border: 1px solid #d1d5db;
+            padding: 6px 8px;
+            font-size: 8.5pt;
+            font-weight: 700;
+            color: #111827;
+        }
+
+        .sale-group-row .meta-sep {
+            color: #9ca3af;
+            font-weight: 400;
+            margin: 0 6px;
+        }
+
+        .item-row td {
+            border-left: 1px solid #e5e7eb;
+            border-right: 1px solid #e5e7eb;
+            border-bottom: 1px solid #f0f0f0;
+            padding: 4px 8px;
+            font-size: 8pt;
             vertical-align: middle;
-            height: 16px;
         }
 
-        .col-name { width: 38%; text-align: left; }
-        .col-qty { width: 8%; text-align: center; }
-        .col-price { width: 18%; text-align: right; }
-        .col-disc { width: 16%; text-align: right; }
-        .col-total { width: 20%; text-align: right; }
+        .item-row:nth-child(even) td {
+            background: #fafafa;
+        }
 
-        .footer {
+        .sale-total-row td {
+            border: 1px solid #d1d5db;
+            border-top: 1.5px solid #9ca3af;
+            padding: 5px 8px;
+            font-size: 8.5pt;
+            font-weight: 700;
+            background: #f3f4f6;
+            color: #111827;
+        }
+
+        .col-no { width: 3%; text-align: center; color: #9ca3af; }
+        .col-product { width: 30%; text-align: left; }
+        .col-qty { width: 6%; text-align: center; }
+        .col-price { width: 12%; text-align: right; }
+        .col-disc { width: 10%; text-align: right; color: #b91c1c; }
+        .col-amount { width: 12%; text-align: right; font-weight: 600; }
+
+        .status-pill {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 10px;
+            font-size: 7pt;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            background: #e5e7eb;
+            color: #374151;
+        }
+
+        /* ---------- Grand Total ---------- */
+        .totals-section {
             display: flex;
-            flex-direction: column;
-            margin-top: 5px;
+            justify-content: flex-end;
+            margin-top: 6px;
+            margin-bottom: 30px;
         }
 
-        .footer-right {
-            width: 100%;
-            margin-bottom: 8px;
+        .grand-total-table {
+            width: 340px;
+            border-collapse: collapse;
+            border: 1px solid #111827;
         }
 
-        .amount-row {
+        .grand-total-table td {
+            padding: 7px 12px;
+            font-size: 9pt;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .grand-total-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .grand-total-table .label {
+            font-weight: 600;
+            background: #f9fafb;
+            text-align: left;
+            color: #4b5563;
+        }
+
+        .grand-total-table .value {
+            text-align: right;
+            font-weight: 700;
+            color: #111827;
+        }
+
+        .grand-total-table .grand-row .label,
+        .grand-total-table .grand-row .value {
+            background: #111827;
+            color: #fff;
+            font-size: 10.5pt;
+        }
+
+        /* ---------- Signature ---------- */
+        .signature-section {
             display: flex;
             justify-content: space-between;
-            margin-bottom: 4px;
-            font-size: 9pt;
-            font-weight: bold;
+            margin-top: 40px;
+            padding-top: 10px;
         }
 
-        .amount-label {
-            text-align: left;
-        }
-
-        .amount-value {
-            text-align: right;
-            border-bottom: 1px solid #ccc;
-            min-width: 80px;
-        }
-
-        .footer-center {
-            width: 100%;
-            margin-bottom: 8px;
-        }
-
-        .disclaimer-box {
-            border: 1px solid #000;
-            border-radius: 5px;
-            padding: 6px;
-            font-size: 7.5pt;
-            text-align: center;
-            background: #f5f5f5;
-            width: 100%;
-        }
-
-        .footer-left {
-            width: 100%;
+        .signature-block {
+            width: 200px;
             text-align: center;
             font-size: 8pt;
+            color: #4b5563;
         }
 
-        .signature-space {
-            position: relative;
-            height: 70px;
-            margin-top: 5px;
-            z-index: 1;
+        .signature-line {
+            border-top: 1px solid #111827;
+            margin-bottom: 5px;
+            padding-top: 32px;
         }
 
-        .signature-space img {
-            position: absolute;
-            left: 84%;
-            top: -85%;
-            transform: translate(-50%, -50%) rotate(10deg);
-            width: 90px;
-            z-index: 2;
+        /* ---------- Footer ---------- */
+        .page-footer {
+            display: flex;
+            justify-content: space-between;
+            font-size: 7pt;
+            color: #9ca3af;
+            border-top: 1px solid #e5e7eb;
+            padding-top: 6px;
+            margin-top: 20px;
         }
     </style>
 </head>
 <body>
 
     <div class="print-bar">
-        <button class="print-btn" onclick="window.print()">🖨️ Print</button>
+        <button class="print-btn" onclick="window.print()">🖨️ Print Report</button>
     </div>
 
-    @foreach($sales as $sale)
-        <div class="sale-page">
-            <div class="container">
-                <!-- Header -->
-                <div class="header">
-                    <div class="header-left">
-                        @if(\App\Models\Setting::get('store_logo'))
-                            <div class="logo-box">
-                                <img src="{{ \App\Models\Setting::get('store_logo') }}" alt="Logo">
-                            </div>
-                        @else
-                            <div class="logo-box placeholder">
-                                <img src="{{ asset('images/Bangla_LA.png') }}" alt="Logo">
-                            </div>
-                        @endif
+    <!-- Letterhead -->
+    <div class="report-header">
+        @if(\App\Models\Setting::get('store_logo'))
+            <div class="logo-box">
+                <img src="{{ \App\Models\Setting::get('store_logo') }}" alt="Logo">
+            </div>
+        @else
+            <div class="logo-box">
+                <img src="{{ asset('images/Bangla_LA.png') }}" alt="Logo">
+            </div>
+        @endif
 
-                        <div class="company-info">
-                            <div class="company-name">{{ \App\Models\Setting::get('store_name', config('app.name')) }}</div>
-                            <div class="company-address">
-                                {{ \App\Models\Setting::get('store_address', 'Default Address No. 1') }}<br>
-                                Phone. {{ \App\Models\Setting::get('store_phone', '-') }}
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="header-right">
-                        <div class="header-row">
-                            <span class="header-label">Date</span>
-                            <span class="header-value">
-                                {{ \Carbon\Carbon::parse($sale->sale_date)->locale('en')->isoFormat('dddd, D MMMM Y') }}
-                            </span>
-                        </div>
-                        <div class="header-row">
-                            <span class="header-label">Time</span>
-                            <span class="header-value">
-                                {{ \Carbon\Carbon::parse($sale->created_at)->format('H:i') }}
-                            </span>
-                        </div>
-                        <div class="header-row">
-                            <span class="header-label">Dear,</span>
-                            <span class="header-value">{{ $sale->customer->name ?? 'Guest' }}</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Invoice No -->
-                <div class="invoice-row">
-                    <span class="invoice-label">INVOICE / RECEIPT / CASH No.</span>
-                    <span class="invoice-value">{{ $sale->invoice_number }}</span>
-                </div>
-
-                <!-- Table -->
-                <table>
-                    <thead>
-                        <tr>
-                            <th class="col-name">Product Name</th>
-                            <th class="col-qty">Qty</th>
-                            <th class="col-price">Price</th>
-                            <th class="col-disc">Discount</th>
-                            <th class="col-total">Amount</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($sale->items as $item)
-                            <tr>
-                                <td class="col-name">{{ $item->product->name ?? '-' }}</td>
-                                <td class="col-qty">{{ $item->quantity }}</td>
-                                <td class="col-price">@money($item->unit_price)</td>
-                                <td class="col-disc">
-                                    {!! $item->discount > 0 ? "<span>" . format_money($item->discount) . "</span>" : '-' !!}
-                                </td>
-                                <td class="col-total">@money($item->subtotal)</td>
-                            </tr>
-                        @endforeach
-
-                        @for($i = 0; $i < max(0, 8 - count($sale->items)); $i++)
-                            <tr>
-                                <td>&nbsp;</td>
-                                <td></td>
-                                <td></td>
-                                <td></td>
-                                <td></td>
-                            </tr>
-                        @endfor
-                    </tbody>
-                </table>
-
-                <!-- Footer -->
-                <div class="footer">
-                    <div class="footer-right">
-                        <div class="amount-row">
-                            <span class="amount-label">Subtotal</span>
-                            <span class="amount-value">@money($sale->total + $sale->global_discount)</span>
-                        </div>
-
-                        @if($sale->global_discount > 0)
-                            <div class="amount-row">
-                                <span class="amount-label">Extra Discount</span>
-                                <span class="amount-value">- @money($sale->global_discount)</span>
-                            </div>
-                        @endif
-
-                        <div class="amount-row">
-                            <span class="amount-label">Total</span>
-                            <span class="amount-value">@money($sale->total)</span>
-                        </div>
-
-                        <div class="amount-row">
-                            <span class="amount-label">Cash Received</span>
-                            <span class="amount-value">@money($sale->cash_received)</span>
-                        </div>
-
-                        <div class="amount-row">
-                            <span class="amount-label">Change</span>
-                            <span class="amount-value">@money($sale->change)</span>
-                        </div>
-
-                        <div class="footer-left">
-                            <div class="signature-space">
-                                <img src="{{ asset('images/Stamp.png') }}" alt="Stamp">
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="footer-center">
-                        <div class="disclaimer-box">
-                            Please check that the goods are in good condition when received. Purchased goods cannot be returned.
-                        </div>
-                    </div>
-                </div>
+        <div>
+            <div class="company-name">{{ \App\Models\Setting::get('store_name', config('app.name')) }}</div>
+            <div class="company-address">
+                {{ \App\Models\Setting::get('store_address', 'Default Address No. 1') }} &nbsp;·&nbsp;
+                Phone: {{ \App\Models\Setting::get('store_phone', '-') }}
             </div>
         </div>
-    @endforeach
+
+        <div class="report-meta">
+            <div><b>Report Generated:</b> {{ \Carbon\Carbon::now()->format('d/m/Y H:i') }}</div>
+            <div><b>Prepared By:</b> {{ Auth::user()->name ?? '-' }}</div>
+            <div><b>Reference:</b> BLK-{{ strtoupper(Str::random(6)) }}</div>
+        </div>
+    </div>
+    <div class="header-divider"></div>
+
+    <div class="report-title-row">
+        <div class="report-title">Bulk Sales Report</div>
+        <div class="report-subtitle">Consolidated invoice detail &amp; totals</div>
+    </div>
+
+    <!-- Quick summary strip -->
+    <div class="summary-strip">
+        <div class="summary-item">
+            <div class="label">Invoices</div>
+            <div class="value">{{ $sales->count() }}</div>
+        </div>
+        <div class="summary-item">
+            <div class="label">Total Items Sold</div>
+            <div class="value">{{ $sales->sum(fn($s) => $s->items->sum('quantity')) }}</div>
+        </div>
+        <div class="summary-item">
+            <div class="label">Total Discount</div>
+            <div class="value">@money($sales->sum('global_discount') + $sales->sum(fn($s) => $s->items->sum('discount')))</div>
+        </div>
+        <div class="summary-item">
+            <div class="label">Grand Total</div>
+            <div class="value">@money($sales->sum('total'))</div>
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th class="col-no">#</th>
+                <th class="col-product">Product</th>
+                <th class="col-qty">Qty</th>
+                <th class="col-price">Price</th>
+                <th class="col-disc">Discount</th>
+                <th class="col-amount">Amount</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach($sales as $sale)
+                <!-- Sale group header row -->
+                <tr class="sale-group-row">
+                    <td colspan="6">
+                        Invoice #{{ $sale->invoice_number }}
+                        <span class="meta-sep">|</span> {{ \Carbon\Carbon::parse($sale->sale_date)->format('d M Y') }}
+                        <span class="meta-sep">|</span> Customer: {{ $sale->customer->name ?? 'Guest' }}
+                        <span class="meta-sep">|</span> Served by: {{ $sale->creator->name ?? '-' }}
+                        <span class="meta-sep">|</span>
+                        <span class="status-pill">{{ $sale->status?->label() ?? $sale->status }}</span>
+                    </td>
+                </tr>
+
+                <!-- Item rows -->
+                @foreach($sale->items as $index => $item)
+                    <tr class="item-row">
+                        <td class="col-no">{{ $index + 1 }}</td>
+                        <td class="col-product">{{ $item->product->name ?? '-' }}</td>
+                        <td class="col-qty">{{ $item->quantity }}</td>
+                        <td class="col-price">@money($item->unit_price)</td>
+                        <td class="col-disc">{{ $item->discount > 0 ? '-' . format_money($item->discount) : '—' }}</td>
+                        <td class="col-amount">@money($item->subtotal)</td>
+                    </tr>
+                @endforeach
+
+                <!-- Per-sale total row -->
+                <tr class="sale-total-row">
+                    <td colspan="4"></td>
+                    <td style="text-align:right;">
+                        Sale Total
+                        @if($sale->global_discount > 0)
+                            <br><span style="font-weight:400; font-size:7.5pt; color:#6b7280;">(after -@money($sale->global_discount) discount)</span>
+                        @endif
+                    </td>
+                    <td style="text-align:right;">@money($sale->total)</td>
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+
+    <!-- Grand Total -->
+    <div class="totals-section">
+        <table class="grand-total-table">
+            <tr>
+                <td class="label">Total Invoices</td>
+                <td class="value">{{ $sales->count() }}</td>
+            </tr>
+            <tr>
+                <td class="label">Total Items Sold</td>
+                <td class="value">{{ $sales->sum(fn($s) => $s->items->sum('quantity')) }}</td>
+            </tr>
+            <tr>
+                <td class="label">Total Discount Applied</td>
+                <td class="value">-@money($sales->sum('global_discount') + $sales->sum(fn($s) => $s->items->sum('discount')))</td>
+            </tr>
+            <tr class="grand-row">
+                <td class="label">Grand Total</td>
+                <td class="value">@money($sales->sum('total'))</td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- Signature -->
+    <div class="signature-section">
+        <div class="signature-block">
+            <div class="signature-line">Prepared By</div>
+        </div>
+        <div class="signature-block">
+            <div class="signature-line">Checked By</div>
+        </div>
+        <div class="signature-block">
+            <div class="signature-line">Approved By</div>
+        </div>
+    </div>
+
+    <div class="page-footer">
+        <span>{{ \App\Models\Setting::get('store_name', config('app.name')) }} — Bulk Sales Report</span>
+        <span>Generated on {{ \Carbon\Carbon::now()->format('d/m/Y H:i') }}</span>
+    </div>
 
 </body>
 </html>
